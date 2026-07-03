@@ -35,15 +35,13 @@ Design notes / assumptions
   strict cross-instance cache (would require Redis/Memorystore).
 """
 
-from __future__ import annotations
-
 import asyncio
 import logging
 import os
 import time
 from collections import deque
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Optional
 
 import httpx
 from mcp.server.fastmcp import FastMCP
@@ -136,7 +134,7 @@ class TTLCache:
         self._store: dict[str, tuple[float, Any]] = {}
         self._lock = asyncio.Lock()
 
-    async def get(self, key: str) -> Any | None:
+    async def get(self, key: str) -> Optional[Any]:
         async with self._lock:
             entry = self._store.get(key)
             if entry is None:
@@ -182,7 +180,7 @@ class AwinAPIError(Exception):
 async def awin_request(
     method: str,
     path: str,
-    params: dict[str, Any] | None = None,
+    params: Optional[dict[str, Any]] = None,
 ) -> Any:
     """Make a rate-limited, retrying HTTP request to the Awin API.
 
@@ -197,7 +195,7 @@ async def awin_request(
         "Accept": "application/json",
     }
 
-    last_error: Exception | None = None
+    last_error: Optional[Exception] = None
 
     for attempt in range(1, MAX_RETRIES + 1):
         await _rate_limiter.acquire()
